@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Professional OMR Sheet Scanner — scan, analyze, and grade optical mark recognition sheets instantly." />
+  <title>OMR Scanner Pro</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- ── HEADER ──────────────────────────────────────────────────── -->
+  <header class="header">
+    <div class="header-inner">
+      <div class="logo">
+        <span class="logo-icon">⬛</span>
+        <span class="logo-text">OMR Scanner <span class="logo-pro">Pro</span></span>
+      </div>
+      <nav class="nav-tabs">
+        <button class="nav-tab active" data-tab="scan" id="tab-scan">Scan OMR</button>
+        <button class="nav-tab" data-tab="answerkey" id="tab-answerkey">Answer Keys</button>
+        <button class="nav-tab" data-tab="results" id="tab-results">Results</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- ════════════════════════════════════════════════════════════
+         TAB 1 — SCAN OMR
+    ════════════════════════════════════════════════════════════ -->
+    <section class="tab-panel active" id="panel-scan">
+      <div class="panel-header">
+        <h1 class="panel-title">Scan &amp; Analyze OMR Sheet</h1>
+        <p class="panel-subtitle">Upload a scanned OMR sheet and get instant results with full scoring.</p>
+      </div>
+
+      <div class="scan-grid">
+
+        <!-- Upload Card -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-icon">📄</span>
+            <h2>OMR Sheet Image</h2>
+          </div>
+
+          <div class="drop-zone" id="dropZone">
+            <input type="file" id="omrInput" accept="image/*" hidden />
+            <div class="drop-zone-inner" id="dropZoneInner">
+              <div class="drop-icon">🖼️</div>
+              <p class="drop-primary">Drag &amp; drop your OMR sheet here</p>
+              <p class="drop-secondary">or <button class="link-btn" onclick="document.getElementById('omrInput').click()">browse files</button></p>
+              <p class="drop-hint">Supports JPG, PNG, BMP · Max 20 MB</p>
+            </div>
+            <img id="omrPreview" class="preview-img hidden" alt="OMR Sheet Preview" />
+          </div>
+
+          <div class="field-row" style="margin-top:1.2rem;">
+            <label class="field-label" for="examIdInput">Exam ID <span class="optional">(optional)</span></label>
+            <input class="field-input" id="examIdInput" type="text"
+                   placeholder="e.g. EXAM001 — links to a saved answer key" />
+          </div>
+        </div>
+
+        <!-- Answer Key Card -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-icon">🔑</span>
+            <h2>Answer Key</h2>
+          </div>
+
+          <div class="radio-group">
+            <label class="radio-option active" id="radioSavedLabel">
+              <input type="radio" name="keyMode" value="saved" id="radioSaved" checked />
+              <span class="radio-custom"></span>
+              Use saved key (by Exam ID)
+            </label>
+            <label class="radio-option" id="radioManualLabel">
+              <input type="radio" name="keyMode" value="manual" id="radioManual" />
+              <span class="radio-custom"></span>
+              Enter manually
+            </label>
+            <label class="radio-option" id="radioNoneLabel">
+              <input type="radio" name="keyMode" value="none" id="radioNone" />
+              <span class="radio-custom"></span>
+              No key (extract only)
+            </label>
+          </div>
+
+          <div id="manualKeySection" class="hidden anim-fade">
+            <label class="field-label" for="answerKeyTextarea">
+              Answer Key JSON
+              <span class="optional">e.g. {"1":"A","2":"B","3":"C"}</span>
+            </label>
+            <textarea class="field-textarea" id="answerKeyTextarea" rows="8"
+              placeholder='{"1":"A","2":"B","3":"C","4":"D","5":"A"}'></textarea>
+            <div class="helper-row">
+              <button class="btn-secondary btn-sm" onclick="formatAnswerKey()">Format JSON</button>
+              <button class="btn-secondary btn-sm" onclick="generateSampleKey()">Insert Sample</button>
+            </div>
+          </div>
+
+          <div id="savedKeySection" class="info-box">
+            💡 Enter a matching Exam ID on the left to auto-load the saved answer key.
+          </div>
+
+          <div id="noKeySection" class="info-box hidden">
+            ⚠️ No scoring will be performed. Only answers will be extracted.
+          </div>
+        </div>
+
+      </div><!-- /.scan-grid -->
+
+      <!-- Analyze Button -->
+      <div class="center-row" style="margin-top:1.5rem;">
+        <button class="btn-primary btn-lg" id="analyzeBtn" onclick="analyzeOMR()">
+          <span class="btn-icon">🔍</span> Analyze OMR Sheet
+        </button>
+      </div>
+
+      <!-- Loading Overlay -->
+      <div class="loading-card hidden" id="loadingCard">
+        <div class="spinner"></div>
+        <p class="loading-text">Processing OMR sheet…</p>
+        <p class="loading-sub">Detecting bubbles, extracting answers and scoring</p>
+      </div>
+
+      <!-- ── RESULTS SECTION ─────────────────────────────────────── -->
+      <div id="resultsSection" class="hidden anim-slide">
+
+        <!-- Register + Score Cards Row -->
+        <div class="stats-row">
+          <div class="stat-card accent-blue">
+            <div class="stat-label">Register Number</div>
+            <div class="stat-value" id="resRegisterNo">—</div>
+          </div>
+          <div class="stat-card accent-green">
+            <div class="stat-label">Total Score</div>
+            <div class="stat-value" id="resScore">—</div>
+          </div>
+          <div class="stat-card accent-purple">
+            <div class="stat-label">Correct</div>
+            <div class="stat-value" id="resCorrect">—</div>
+          </div>
+          <div class="stat-card accent-red">
+            <div class="stat-label">Wrong</div>
+            <div class="stat-value" id="resWrong">—</div>
+          </div>
+          <div class="stat-card accent-gray">
+            <div class="stat-label">Unattempted</div>
+            <div class="stat-value" id="resUnattempted">—</div>
+          </div>
+        </div>
+
+        <!-- Per-question Details Table -->
+        <div class="card" style="margin-top:1.5rem;">
+          <div class="card-header">
+            <span class="card-icon">📊</span>
+            <h2>Question-wise Results</h2>
+            <div class="legend">
+              <span class="legend-dot correct"></span>Correct
+              <span class="legend-dot wrong"></span>Wrong
+              <span class="legend-dot unattempted"></span>Unattempted
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="results-table" id="resultsTable">
+              <thead>
+                <tr>
+                  <th>Q#</th>
+                  <th>Your Answer</th>
+                  <th>Correct Answer</th>
+                  <th>Marks</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody id="resultsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="center-row" style="margin-top:1.2rem;">
+          <button class="btn-secondary" onclick="resetScan()">🔄 Scan Another Sheet</button>
+          <button class="btn-secondary" onclick="exportResults()">📥 Export JSON</button>
+        </div>
+      </div><!-- /#resultsSection -->
+
+    </section><!-- /#panel-scan -->
+
+
+    <!-- ════════════════════════════════════════════════════════════
+         TAB 2 — ANSWER KEYS
+    ════════════════════════════════════════════════════════════ -->
+    <section class="tab-panel" id="panel-answerkey">
+      <div class="panel-header">
+        <h1 class="panel-title">Answer Key Management</h1>
+        <p class="panel-subtitle">Save exam answer keys so they're auto-loaded when scanning.</p>
+      </div>
+
+      <div class="scan-grid">
+        <!-- Save Answer Key -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-icon">💾</span>
+            <h2>Save Answer Key</h2>
+          </div>
+          <div class="field-row">
+            <label class="field-label" for="akExamId">Exam ID *</label>
+            <input class="field-input" id="akExamId" type="text" placeholder="e.g. EXAM001" />
+          </div>
+          <div class="field-row">
+            <label class="field-label" for="akSubject">Subject</label>
+            <input class="field-input" id="akSubject" type="text" placeholder="e.g. Engineering Mathematics" />
+          </div>
+          <div class="field-row">
+            <label class="field-label" for="akAnswers">
+              Answers JSON *
+              <span class="optional">{"1":"A","2":"B",...}</span>
+            </label>
+            <textarea class="field-textarea" id="akAnswers" rows="10"
+              placeholder='{"1":"A","2":"B","3":"C","4":"D","5":"A"}'></textarea>
+          </div>
+          <div class="center-row" style="margin-top:1rem;">
+            <button class="btn-primary" onclick="saveAnswerKey()">💾 Save Answer Key</button>
+          </div>
+          <div id="akMessage" class="message-box hidden"></div>
+        </div>
+
+        <!-- Saved Keys List -->
+        <div class="card">
+          <div class="card-header">
+            <span class="card-icon">📋</span>
+            <h2>Saved Answer Keys</h2>
+            <button class="btn-secondary btn-sm" onclick="loadExamList()">🔄 Refresh</button>
+          </div>
+          <div id="examListContainer">
+            <div class="empty-state">Click Refresh to load saved keys.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- ════════════════════════════════════════════════════════════
+         TAB 3 — RESULTS HISTORY
+    ════════════════════════════════════════════════════════════ -->
+    <section class="tab-panel" id="panel-results">
+      <div class="panel-header">
+        <h1 class="panel-title">Results History</h1>
+        <p class="panel-subtitle">View and search all scanned OMR results stored in the database.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-icon">🔎</span>
+          <h2>Search Results</h2>
+        </div>
+        <div class="filter-row">
+          <input class="field-input filter-input" id="filterRegNo"
+                 type="text" placeholder="Filter by Register No." />
+          <input class="field-input filter-input" id="filterExamId"
+                 type="text" placeholder="Filter by Exam ID" />
+          <button class="btn-primary" onclick="loadResults()">Search</button>
+        </div>
+        <div id="historyContainer">
+          <div class="empty-state">Enter a filter or click Search to load results.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ── TOAST NOTIFICATIONS ──────────────────────────────────────── -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>

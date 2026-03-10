@@ -1,0 +1,24 @@
+{
+  "_comment": "OMR Sheet Layout Configuration. Edit this file to match your sheet format.",
+
+  "auto_detect": true,
+
+  "register_digits": 10,
+
+  "total_questions": 100,
+
+  "options_per_question": 4,
+
+  "bubble_fill_threshold": 0.35,
+
+  "min_bubble_area": 500,
+  "max_bubble_area": 50000,
+
+  "tolerance_y": 20,
+
+  "tolerance_x": 12,
+
+  "_manual_regions_comment": "If auto_detect is false, define pixel regions below (relative to the warped sheet).",
+  "register_region": null,
+  "answer_region": null
+}
